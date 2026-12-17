@@ -1,0 +1,297 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="1180" Height="664" MinWidth="836" MinHeight="470" WindowStartupLocation="CenterScreen"
+        Background="#0A0708" Foreground="#F4F2F2" FontFamily="Segoe UI" FontSize="21">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="48" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources>
+    <SolidColorBrush x:Key="Muted" Color="#B0A9AA"/>
+    <SolidColorBrush x:Key="Green" Color="#4ADE80"/>
+    <FontFamily x:Key="Icons">Segoe MDL2 Assets</FontFamily>
+    <LinearGradientBrush x:Key="Red" StartPoint="0,0" EndPoint="0,1">
+      <GradientStop Color="#C4102F" Offset="0"/><GradientStop Color="#8E0A22" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Bouton de base : fond, contour et arrondi repris de chaque bouton -->
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#F4F2F2"/>
+      <Setter Property="Background" Value="#8C120D0F"/>
+      <Setter Property="BorderBrush" Value="#8A8485"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14">
+              <Border x:Name="H" CornerRadius="12" Background="Transparent" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="H" Property="Background" Value="#26FFFFFF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="H" Property="Background" Value="#33000000"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFFFFF"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Caption" TargetType="Button">
+      <Setter Property="Width" Value="68"/>
+      <Setter Property="Height" Value="62"/>
+      <Setter Property="Foreground" Value="#D8D4D4"/>
+      <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+      <Setter Property="FontSize" Value="19"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#33FFFFFF"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Menu de gauche : Tag = icône -->
+    <ControlTemplate x:Key="NavTemplate" TargetType="ContentControl">
+      <Border x:Name="B" CornerRadius="8" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="30" Width="36"
+                     Margin="37,0,20,0" TextAlignment="Center" VerticalAlignment="Center"/>
+          <ContentPresenter VerticalAlignment="Center"/>
+        </StackPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#1FFFFFFF"/></Trigger>
+        <Trigger Property="RadioButton.IsChecked" Value="True">
+          <Setter TargetName="B" Property="Background" Value="#B35A0A1A"/>
+          <Setter TargetName="B" Property="BorderBrush" Value="#E0173A"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFFFFF"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style x:Key="Nav" TargetType="Control">
+      <Setter Property="Height" Value="78"/>
+      <Setter Property="FontSize" Value="23"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template" Value="{StaticResource NavTemplate}"/>
+    </Style>
+
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="#D9151113"/>
+      <Setter Property="BorderBrush" Value="#40FFFFFF"/>
+      <Setter Property="BorderThickness" Value="1.5"/>
+      <Setter Property="CornerRadius" Value="14"/>
+    </Style>
+    <Style x:Key="Small" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="FontSize" Value="19"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#F4F2F2"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <DockPanel Background="Transparent">
+              <Border x:Name="T" DockPanel.Dock="Right" Width="58" Height="32" CornerRadius="16" Background="#3A3335"
+                      BorderThickness="2" BorderBrush="#7A7375" VerticalAlignment="Center" Margin="24,0,0,0">
+                <Ellipse x:Name="K" Width="20" Height="20" Fill="#F4F2F2" HorizontalAlignment="Left" Margin="4,0"/>
+              </Border>
+              <ContentPresenter VerticalAlignment="Center"/>
+            </DockPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="T" Property="Background" Value="#B50E2B"/>
+                <Setter TargetName="T" Property="BorderBrush" Value="#B50E2B"/>
+                <Setter TargetName="K" Property="HorizontalAlignment" Value="Right"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="T" Property="BorderBrush" Value="#FFFFFF"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <!-- Dessiné aux dimensions de background.jpg, puis mis à l'échelle de la fenêtre -->
+  <Viewbox x:Name="Root">
+    <Grid Width="1672" Height="941">
+      <Image x:Name="Background" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+      <!-- Menu -->
+      <StackPanel Width="258" Margin="19,306,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <RadioButton x:Name="NavHome" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xF5B0;" Content="Jouer" IsChecked="True"/>
+        <Button x:Name="NavShop" Style="{StaticResource Nav}" Tag="&#xE7BF;" Content="Boutique"/>
+        <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE713;" Content="Paramètres"/>
+        <RadioButton x:Name="NavAbout" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE946;" Content="À propos"/>
+      </StackPanel>
+      <TextBlock x:Name="Version" Style="{StaticResource Small}" FontSize="21" Margin="40,0,0,42" VerticalAlignment="Bottom" HorizontalAlignment="Left"/>
+
+      <!-- Accueil -->
+      <Grid x:Name="HomePage" Width="716" Margin="849,0,0,0" HorizontalAlignment="Left">
+        <TextBlock x:Name="Tagline" FontFamily="Bahnschrift, Segoe UI" FontWeight="Light" FontSize="27" Foreground="#C9C3C4"
+                   HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,331,0,0"/>
+        <Grid Height="91" Margin="23,447,23,0" VerticalAlignment="Top">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="327*"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <!-- Halo séparé : un effet posé sur le bouton rendrait son texte flou -->
+          <Border CornerRadius="14" Background="#8E0A22">
+            <Border.Effect><DropShadowEffect Color="#E0173A" BlurRadius="34" ShadowDepth="0" Opacity="0.55"/></Border.Effect>
+          </Border>
+          <Button x:Name="Play" Background="{StaticResource Red}" BorderBrush="#E0284A" FontSize="33" IsDefault="True">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="M0,0 L31,18 L0,36 Z" Fill="White" Stroke="White" StrokeThickness="3" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,2,28,0"/>
+              <TextBlock Text="JOUER"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="Shop" Grid.Column="1" Width="313" Margin="29,0,0,0" FontSize="26">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE7BF;" FontFamily="{StaticResource Icons}" FontSize="36" VerticalAlignment="Center" Margin="0,0,26,0"/>
+              <TextBlock Text="BOUTIQUE" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <StackPanel Margin="0,597,0,0">
+          <Border Style="{StaticResource Card}" MinHeight="104">
+            <Grid>
+              <DockPanel Margin="32,16,28,18">
+                <TextBlock Text="&#xE895;" FontFamily="{StaticResource Icons}" FontSize="42" Foreground="#C4173A" Width="86" VerticalAlignment="Center"/>
+                <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Border x:Name="StateOk" Width="48" Height="48" CornerRadius="24" Background="#2E4ADE80" Visibility="Collapsed">
+                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="24" Foreground="{StaticResource Green}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <TextBlock x:Name="StatePercent" FontSize="24" FontWeight="SemiBold" Visibility="Collapsed"/>
+                  <Button x:Name="StateAction" Height="50" Padding="20,0" FontSize="19" Visibility="Collapsed"/>
+                </Grid>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="Status" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="Detail" Style="{StaticResource Small}" Margin="0,3,0,0"/>
+                </StackPanel>
+              </DockPanel>
+              <ProgressBar x:Name="Progress" Height="5" Margin="12,0,12,3" VerticalAlignment="Bottom" Maximum="100"
+                           Background="#33FFFFFF" Foreground="#E0173A" BorderThickness="0" Visibility="Collapsed"/>
+            </Grid>
+          </Border>
+          <Border Style="{StaticResource Card}" MinHeight="104" Margin="0,23,0,0">
+            <DockPanel Margin="32,16,42,18">
+              <TextBlock Text="&#xE716;" FontFamily="{StaticResource Icons}" FontSize="44" Width="86" VerticalAlignment="Center"/>
+              <Ellipse x:Name="ServerDot" DockPanel.Dock="Right" Width="20" Height="20" Fill="#8A8485" VerticalAlignment="Center"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Serveur" FontSize="22" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Small}" Margin="0,3,0,0"><Run x:Name="ServerState" Text="Vérification…"/><Run x:Name="ServerPlayers" Text=""/></TextBlock>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <TextBlock Style="{StaticResource Small}" FontSize="16" Margin="4,14,4,0" TextAlignment="Center"
+                     Text="Jouer vous abonne aux addons sur Steam et installe le module Discord (voir Paramètres)."/>
+        </StackPanel>
+      </Grid>
+
+      <!-- Paramètres -->
+      <Border x:Name="SettingsPage" Style="{StaticResource Card}" Background="#120E10" Width="816" Margin="802,110,0,0" Padding="44,36,44,40"
+              HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Paramètres" FontSize="38" FontWeight="Bold" Margin="0,0,0,28"/>
+          <CheckBox x:Name="Discord" IsChecked="True">
+            <StackPanel>
+              <TextBlock Text="Afficher le serveur sur mon profil Discord" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Small}" Text="Installe un petit module (.dll) dans Garry's Mod au lancement."/>
+            </StackPanel>
+          </CheckBox>
+          <Border Height="1" Background="#26FFFFFF" Margin="0,24"/>
+          <CheckBox x:Name="Minimize" IsChecked="True">
+            <StackPanel>
+              <TextBlock Text="Réduire le launcher quand le jeu démarre" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Small}" Text="Sinon, la fenêtre reste ouverte derrière le jeu."/>
+            </StackPanel>
+          </CheckBox>
+          <Border Height="1" Background="#26FFFFFF" Margin="0,24"/>
+          <CheckBox x:Name="Medal" IsChecked="True">
+            <StackPanel>
+              <TextBlock Text="M'aider à afficher le serveur à la place de Medal" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="Si Medal est ouvert, Jouer explique le réglage Medal à désactiver. Rien n'est modifié dans Medal."/>
+            </StackPanel>
+          </CheckBox>
+          <Border Height="1" Background="#26FFFFFF" Margin="0,24"/>
+          <DockPanel>
+            <Button x:Name="Update" DockPanel.Dock="Right" Content="Mettre à jour" Height="54" Padding="24,0" FontSize="20" Margin="24,0,0,0"/>
+            <StackPanel>
+              <TextBlock Text="Collection d'addons" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Small}" Text="Vérifie et télécharge les addons sans lancer le jeu."/>
+            </StackPanel>
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- À propos -->
+      <Border x:Name="AboutPage" Style="{StaticResource Card}" Background="#120E10" Width="816" Margin="802,110,0,0" Padding="44,36,44,40"
+              HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock x:Name="AboutName" FontSize="38" FontWeight="Bold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="AboutServer" Style="{StaticResource Small}" Margin="0,6,0,26"/>
+          <TextBlock TextWrapping="Wrap" LineHeight="32"
+                     Text="Ce launcher installe les addons du serveur, les garde à jour et vous y connecte directement."/>
+          <TextBlock Style="{StaticResource Small}" Margin="0,22,0,30"
+                     Text="Modules Discord : gmcl_drpc (shockpast) et GDiscord (Fluffy Servers). Launcher non affilié à Valve, Facepunch ou Discord."/>
+          <Button x:Name="OpenCollection" Content="Voir la collection sur Steam" Height="58" Padding="28,0" FontSize="20" HorizontalAlignment="Left"/>
+        </StackPanel>
+      </Border>
+
+      <!-- Aide Medal -->
+      <Grid x:Name="MedalDialog" Background="#CC050304" Visibility="Collapsed">
+        <Border Style="{StaticResource Card}" Background="#120E10" Width="940" Padding="48,40,48,40"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel>
+            <TextBlock Text="Medal cache le serveur sur Discord" FontSize="36" FontWeight="Bold" Margin="0,0,0,14"/>
+            <TextBlock TextWrapping="Wrap" LineHeight="30" Foreground="{StaticResource Muted}" Margin="0,0,0,24"
+                       Text="Medal affiche sa propre activité « Clipping Garry's Mod » à la place de celle du serveur. Pour afficher le serveur, désactivez ce réglage dans Medal :"/>
+            <TextBlock TextWrapping="Wrap" LineHeight="36">
+              <Run Text="1." FontWeight="Bold"/> Dans Medal, ouvrez les <Run Text="Paramètres" FontWeight="SemiBold"/> (roue dentée).<LineBreak/>
+              <Run Text="2." FontWeight="Bold"/> Allez dans <Run Text="Privacy &amp; Security › Privacy &amp; Visibility" FontWeight="SemiBold"/>.<LineBreak/>
+              <Run Text="3." FontWeight="Bold"/> Désactivez <Run Text="« Promote my Medal profile using Rich Presence »" FontWeight="SemiBold"/>.
+            </TextBlock>
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,22,0,30"
+                       Text="Vos clips continuent de fonctionner. Le réglage suit votre compte Medal : une seule fois suffit."/>
+            <StackPanel Orientation="Horizontal">
+              <Button x:Name="MedalOpen" Content="Ouvrir Medal" Height="58" Padding="28,0" FontSize="20" Margin="0,0,16,0"/>
+              <Button x:Name="MedalDone" Content="C'est fait, jouer" Height="58" Padding="28,0" FontSize="20" FontWeight="SemiBold"
+                      Background="{StaticResource Red}" Margin="0,0,16,0"/>
+              <Button x:Name="MedalLater" Content="Plus tard" Height="58" Padding="28,0" FontSize="20"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Fenêtre -->
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,6,0">
+        <Button x:Name="WinMin" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="Réduire" AutomationProperties.Name="Réduire"/>
+        <Button x:Name="WinMax" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="Agrandir" AutomationProperties.Name="Agrandir"/>
+        <Button x:Name="WinClose" Style="{StaticResource Caption}" Content="&#xE8BB;" ToolTip="Fermer" AutomationProperties.Name="Fermer"/>
+      </StackPanel>
+    </Grid>
+  </Viewbox>
+</Window>
