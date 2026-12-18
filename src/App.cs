@@ -15,7 +15,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Launcher AfterWorld TokyoGhoul")]
-[assembly: AssemblyVersion("1.0.4.0")]
+[assembly: AssemblyVersion("1.0.5.0")]
 
 namespace GmodLauncher
 {
@@ -25,7 +25,7 @@ namespace GmodLauncher
         readonly Config config;
         readonly Settings settings = Settings.Load();
         readonly Button play, update, action, steamChoose, steamAuto;
-        readonly CheckBox discord, minimize, medal;
+        readonly CheckBox minimize, medal;
         readonly TextBlock status, detail, percentText;
         readonly ProgressBar progress;
         Func<Task> onAction;
@@ -42,7 +42,6 @@ namespace GmodLauncher
             action = Find<Button>("StateAction");
             steamChoose = Find<Button>("SteamChoose");
             steamAuto = Find<Button>("SteamAuto");
-            discord = Find<CheckBox>("Discord");
             minimize = Find<CheckBox>("Minimize");
             medal = Find<CheckBox>("Medal");
             status = Find<TextBlock>("Status");
@@ -74,9 +73,7 @@ namespace GmodLauncher
             Find<Button>("OpenCollection").Click += (s, e) =>
                 Open("https://steamcommunity.com/sharedfiles/filedetails/?id=" + config.CollectionId);
 
-            discord.IsChecked = settings.Discord;
             minimize.IsChecked = settings.Minimize;
-            discord.Click += (s, e) => { settings.Discord = discord.IsChecked == true; settings.Save(); };
             minimize.Click += (s, e) => { settings.Minimize = minimize.IsChecked == true; settings.Save(); };
             medal.IsChecked = settings.Medal;
             medal.Click += (s, e) => { settings.Medal = medal.IsChecked == true; settings.Save(); };
@@ -165,7 +162,7 @@ namespace GmodLauncher
 
         void EnableControls(bool on)
         {
-            play.IsEnabled = update.IsEnabled = action.IsEnabled = discord.IsEnabled = steamChoose.IsEnabled = steamAuto.IsEnabled = on;
+            play.IsEnabled = update.IsEnabled = action.IsEnabled = steamChoose.IsEnabled = steamAuto.IsEnabled = on;
         }
 
         async Task Guard(Func<Task> run)
@@ -440,15 +437,12 @@ namespace GmodLauncher
             var steam = await SyncCollection();
 
             string warning = "";
-            if (discord.IsChecked == true)
-            {
-                ShowBusy("Vérification du module Discord…", "");
-                // Facultatif : un échec ne doit pas empêcher de jouer
-                try { await Task.Run(() => DiscordModules.Install(steam.LuaBin)); }
-                catch (Exception e) { warning = " Module Discord non installé : " + e.Message; }
-            }
+            ShowBusy("Vérification du module Discord…", "");
+            // Un échec ne doit pas empêcher de jouer
+            try { await Task.Run(() => DiscordModules.Install(steam.LuaBin)); }
+            catch (Exception e) { warning = " Module Discord non installé : " + e.Message; }
 
-            if (discord.IsChecked == true && medal.IsChecked == true && MedalProcess() != null)
+            if (medal.IsChecked == true && MedalProcess() != null)
             {
                 ShowBusy("Medal est ouvert", "Lisez l'aide affichée pour afficher le serveur sur Discord.");
                 await AskMedal();

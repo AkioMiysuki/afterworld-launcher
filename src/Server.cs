@@ -65,7 +65,7 @@ namespace GmodLauncher
     /// <summary>Préférences du joueur, dans %APPDATA%.</summary>
     public class Settings
     {
-        public bool Discord = true, Minimize = true, Medal = true;
+        public bool Minimize = true, Medal = true;
         /// <summary>steam.exe choisi par le joueur, "" = détection automatique.</summary>
         public string SteamExe = "";
         static string FilePath
@@ -79,7 +79,6 @@ namespace GmodLauncher
             try
             {
                 var lines = File.ReadAllLines(FilePath);
-                s.Discord = !lines.Contains("discord=0");
                 s.Minimize = !lines.Contains("minimize=0");
                 s.Medal = !lines.Contains("medal=0");
                 var steam = lines.FirstOrDefault(l => l.StartsWith("steam="));
@@ -95,7 +94,7 @@ namespace GmodLauncher
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-                File.WriteAllLines(FilePath, new[] { "discord=" + (Discord ? 1 : 0), "minimize=" + (Minimize ? 1 : 0), "medal=" + (Medal ? 1 : 0), "steam=" + SteamExe });
+                File.WriteAllLines(FilePath, new[] { "minimize=" + (Minimize ? 1 : 0), "medal=" + (Medal ? 1 : 0), "steam=" + SteamExe });
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

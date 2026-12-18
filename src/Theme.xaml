@@ -208,7 +208,7 @@
             </DockPanel>
           </Border>
           <TextBlock Style="{StaticResource Small}" FontSize="16" Margin="4,14,4,0" TextAlignment="Center"
-                     Text="Jouer vous abonne aux addons sur Steam et installe le module Discord (voir Paramètres)."/>
+                     Text="Jouer vous abonne aux addons sur Steam et installe le module Discord."/>
         </StackPanel>
       </Grid>
 
@@ -217,13 +217,6 @@
               HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
         <StackPanel>
           <TextBlock Text="Paramètres" FontSize="38" FontWeight="Bold" Margin="0,0,0,28"/>
-          <CheckBox x:Name="Discord" IsChecked="True">
-            <StackPanel>
-              <TextBlock Text="Afficher le serveur sur mon profil Discord" FontWeight="SemiBold"/>
-              <TextBlock Style="{StaticResource Small}" Text="Installe un petit module (.dll) dans Garry's Mod au lancement."/>
-            </StackPanel>
-          </CheckBox>
-          <Border Height="1" Background="#26FFFFFF" Margin="0,24"/>
           <CheckBox x:Name="Minimize" IsChecked="True">
             <StackPanel>
               <TextBlock Text="Réduire le launcher quand le jeu démarre" FontWeight="SemiBold"/>
