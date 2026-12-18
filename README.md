@@ -36,17 +36,6 @@ Launcher portable pour serveur Garry's Mod. Il installe et met à jour les addon
 
 Les modules Discord sont des projets libres, [gmcl_drpc](https://github.com/shockpast/gmcl_drpc) et [gmod-discord-rpc](https://github.com/fluffy-servers/gmod-discord-rpc). Le launcher n'installe que des versions précises, vérifiées par leur empreinte SHA-256.
 
-## Pour l'administrateur
-
-| Fichier | Rôle |
-|---|---|
-| `launcher.ini` | Configuration intégrée à l'EXE : nom, serveur, collection, liens, dépôt de mise à jour, branche GMod. |
-| `build.bat` | Compile `AfterWorld Launcher.exe` avec le compilateur C# de Windows (aucun Visual Studio requis). |
-| `webbuilder.bat` | Met à jour `site/` (version, date, taille et SHA-256 de `AfterWorld Launcher.exe`, IP, liens), puis crée `web/` et `web.zip` à envoyer sur l'hébergeur. |
-| `publier.bat 1.0.3` | Change la version, lance `build.bat` et `webbuilder.bat`, commite, pousse, puis crée la release GitHub `v1.0.3` avec `AfterWorld.Launcher.exe` et sa copie `Launcher.exe`, que cherchent les launchers jusqu'à la 1.0.3. Nécessite [Git](https://git-scm.com) et [GitHub CLI](https://cli.github.com) (`gh auth login`). |
-| `site/` | Site web. `cle-steam.php` (clé de l'API Steam) n'est jamais envoyé sur GitHub : copiez `cle-steam.exemple.php` en `cle-steam.php`, puis mettez-y la clé. |
-| `tools/art.py`, `tools/bg.py` | Génèrent `src/background.jpg` et `src/launcher.ico` à partir des images de la maquette. |
-
 ## Avertissement
 
 Ce launcher n'est affilié ni à Valve, ni à Facepunch Studios, ni à Discord, ni à Medal.
