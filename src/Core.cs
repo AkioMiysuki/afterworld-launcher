@@ -22,7 +22,7 @@ namespace GmodLauncher
 
     public class Config
     {
-        public string Name = "", Subtitle = "", Server = "", ShopUrl = "", UpdateRepo = "";
+        public string Name = "", Subtitle = "", Server = "", ShopUrl = "", DiscordUrl = "", UpdateRepo = "";
         public ulong CollectionId;
 
         public static Config Load()
@@ -50,6 +50,7 @@ namespace GmodLauncher
             // Validé car transmis sur la ligne de commande de Steam
             if (values.TryGetValue("Server", out v) && Regex.IsMatch(v, @"^[A-Za-z0-9][A-Za-z0-9.-]*(:\d{1,5})?$")) c.Server = v;
             if (values.TryGetValue("ShopURL", out v) && Regex.IsMatch(v, "^https?://", RegexOptions.IgnoreCase)) c.ShopUrl = v;
+            if (values.TryGetValue("DiscordURL", out v) && Regex.IsMatch(v, "^https://", RegexOptions.IgnoreCase)) c.DiscordUrl = v;
             if (values.TryGetValue("CollectionID", out v)) ulong.TryParse(v, out c.CollectionId);
             if (values.TryGetValue("UpdateRepo", out v) && Regex.IsMatch(v, @"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")) c.UpdateRepo = v;
             return c;

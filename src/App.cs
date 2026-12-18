@@ -14,7 +14,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Launcher AfterWorld TokyoGhoul")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 namespace GmodLauncher
 {
@@ -65,6 +65,9 @@ namespace GmodLauncher
                 if (config.ShopUrl == "") shop.Visibility = Visibility.Collapsed;
                 shop.Click += (s, e) => Open(config.ShopUrl);
             }
+            var discordLink = Find<Button>("NavDiscord");
+            if (config.DiscordUrl == "") discordLink.Visibility = Visibility.Collapsed;
+            discordLink.Click += (s, e) => Open(config.DiscordUrl);
             Find<Button>("OpenCollection").Click += (s, e) =>
                 Open("https://steamcommunity.com/sharedfiles/filedetails/?id=" + config.CollectionId);
 

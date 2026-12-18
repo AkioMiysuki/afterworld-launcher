@@ -142,6 +142,7 @@
       <!-- Menu -->
       <StackPanel Width="258" Margin="19,306,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
         <RadioButton x:Name="NavHome" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xF5B0;" Content="Jouer" IsChecked="True"/>
+        <Button x:Name="NavDiscord" Style="{StaticResource Nav}" Tag="&#xE8F2;" Content="Discord" ToolTip="Rejoindre le serveur Discord"/>
         <Button x:Name="NavShop" Style="{StaticResource Nav}" Tag="&#xE7BF;" Content="Boutique"/>
         <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE713;" Content="Paramètres"/>
         <RadioButton x:Name="NavAbout" Style="{StaticResource Nav}" GroupName="Nav" Tag="&#xE946;" Content="À propos"/>
