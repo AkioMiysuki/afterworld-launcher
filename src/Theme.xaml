@@ -245,6 +245,16 @@
               <TextBlock Style="{StaticResource Small}" Text="Vérifie et télécharge les addons sans lancer le jeu."/>
             </StackPanel>
           </DockPanel>
+          <Border Height="1" Background="#26FFFFFF" Margin="0,24"/>
+          <DockPanel>
+            <Button x:Name="SteamChoose" DockPanel.Dock="Right" Content="Choisir…" Height="54" Padding="24,0" FontSize="20" Margin="12,0,0,0"/>
+            <Button x:Name="SteamAuto" DockPanel.Dock="Right" Content="Automatique" Height="54" Padding="24,0" FontSize="20" Margin="24,0,0,0"
+                    Visibility="Collapsed" ToolTip="Revenir à la détection automatique"/>
+            <StackPanel>
+              <TextBlock Text="Emplacement de Steam" FontWeight="SemiBold"/>
+              <TextBlock x:Name="SteamPath" Style="{StaticResource Small}" TextWrapping="Wrap" Text="Recherche…"/>
+            </StackPanel>
+          </DockPanel>
         </StackPanel>
       </Border>
 

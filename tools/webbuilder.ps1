@@ -19,11 +19,11 @@ $m = [regex]::Match((Read-Utf8 'src\App.cs'), 'AssemblyVersion\("(\d+)\.(\d+)\.(
 if (-not $m.Success) { Fail 'AssemblyVersion introuvable dans src\App.cs.' }
 $version = '{0}.{1}.{2}' -f $m.Groups[1].Value, $m.Groups[2].Value, $m.Groups[3].Value
 
-if (-not (Test-Path 'Launcher.exe')) { Fail 'Launcher.exe introuvable : lancez d''abord build.bat.' }
-$exe = Get-Item 'Launcher.exe'
+if (-not (Test-Path 'AfterWorld Launcher.exe')) { Fail 'AfterWorld Launcher.exe introuvable : lancez d''abord build.bat.' }
+$exe = Get-Item 'AfterWorld Launcher.exe'
 $fv = $exe.VersionInfo
 if (('{0}.{1}.{2}' -f $fv.FileMajorPart, $fv.FileMinorPart, $fv.FileBuildPart) -ne $version) {
-    Fail "Launcher.exe n'est pas a jour (v$($fv.FileVersion), src\App.cs dit v$version) : relancez build.bat."
+    Fail "AfterWorld Launcher.exe n'est pas a jour (v$($fv.FileVersion), src\App.cs dit v$version) : relancez build.bat."
 }
 $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 $fr = [Globalization.CultureInfo]::GetCultureInfo('fr-FR')

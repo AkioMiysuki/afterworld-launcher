@@ -66,8 +66,11 @@ public static class Updater
         var version = new Version(int.Parse(tag.Groups[1].Value), int.Parse(tag.Groups[2].Value), int.Parse(tag.Groups[3].Value));
         if (version <= current) return null;
 
-        var asset = ((object[])root["assets"]).OfType<Dictionary<string, object>>()
-            .FirstOrDefault(a => string.Equals(a["name"] as string, "Launcher.exe", StringComparison.OrdinalIgnoreCase));
+        // GitHub remplace les espaces du nom par des points. Launcher.exe : nom jusqu'à la 1.0.3
+        var assets = ((object[])root["assets"]).OfType<Dictionary<string, object>>().ToList();
+        var asset = new[] { "AfterWorld.Launcher.exe", "Launcher.exe" }
+            .Select(name => assets.FirstOrDefault(a => string.Equals(a["name"] as string, name, StringComparison.OrdinalIgnoreCase)))
+            .FirstOrDefault(a => a != null);
         if (asset == null) return null;
 
         // Sans empreinte publiée par GitHub, impossible de vérifier le fichier : pas de mise à jour
@@ -109,7 +112,7 @@ public static class Updater
         if (new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart) < release.Version)
         {
             File.Delete(temp);
-            throw new LauncherException("Le Launcher.exe de la release v" + release.Version.ToString(3)
+            throw new LauncherException("Le launcher de la release v" + release.Version.ToString(3)
                 + " porte le numéro " + info.FileMajorPart + "." + info.FileMinorPart + "." + info.FileBuildPart + ". Mise à jour annulée.");
         }
         if (File.Exists(old)) File.Delete(old);

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -18,6 +19,12 @@ namespace GmodLauncher
     public class LauncherException : Exception
     {
         public LauncherException(string message) : base(message) { }
+    }
+
+    /// <summary>Steam introuvable : le joueur peut indiquer steam.exe lui-même.</summary>
+    public class SteamNotFoundException : LauncherException
+    {
+        public SteamNotFoundException(string message) : base(message) { }
     }
 
     public class Config
@@ -119,34 +126,183 @@ namespace GmodLauncher
         public string SteamApiDll { get { return Path.Combine(GmodDir, "bin", "steam_api.dll"); } }
         public string LuaBin { get { return Path.Combine(GmodDir, "garrysmod", "lua", "bin"); } }
 
-        public static SteamInstall Find()
+        /// <summary>
+        /// Steam et GMod. manualExe : steam.exe choisi par le joueur, seul utilisé s'il est
+        /// encore valide ; "" = détection automatique.
+        /// </summary>
+        public static SteamInstall Find(string manualExe)
         {
-            var steam = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
-            if (string.IsNullOrEmpty(steam) || !File.Exists(Path.Combine(steam, "steam.exe")))
-                throw new LauncherException("Steam est introuvable. Installez Steam, puis relancez le launcher.");
-            steam = Path.GetFullPath(steam);
+            var found = FindExes(manualExe);
+            if (found.Count == 0)
+                throw new SteamNotFoundException("Indiquez où se trouve steam.exe, ou installez Steam puis relancez le launcher.");
 
-            var libraries = new List<string> { steam };
-            var vdf = Vdf.Load(Path.Combine(steam, "steamapps", "libraryfolders.vdf"))["libraryfolders"];
-            libraries.AddRange(vdf.Children.Values.Select(l => l["path"].Value).Where(p => p != ""));
-
-            foreach (var lib in libraries)
+            // Une ancienne installation de Steam peut subsister : on garde celle qui contient GMod
+            foreach (var exe in found)
             {
-                var state = Vdf.Load(Path.Combine(lib, "steamapps", "appmanifest_4000.acf"))["AppState"];
-                if (state["installdir"].Value == "") continue;
-                var dir = Path.Combine(lib, "steamapps", "common", state["installdir"].Value);
-                if (!File.Exists(Path.Combine(dir, "bin", "steam_api.dll"))) continue;
-                return new SteamInstall { SteamExe = Path.Combine(steam, "steam.exe"), Library = lib, GmodDir = dir };
+                foreach (var lib in Libraries(Path.GetDirectoryName(exe)))
+                {
+                    try
+                    {
+                        var state = Vdf.Load(Path.Combine(lib, "steamapps", "appmanifest_4000.acf"))["AppState"];
+                        if (state["installdir"].Value == "") continue;
+                        var dir = Path.Combine(lib, "steamapps", "common", state["installdir"].Value);
+                        if (!File.Exists(Path.Combine(dir, "bin", "steam_api.dll"))) continue;
+                        return new SteamInstall { SteamExe = exe, Library = lib, GmodDir = dir };
+                    }
+                    catch (Exception e) { if (!IsPathError(e)) throw; } // disque débranché ou illisible
+                }
             }
-            throw new LauncherException("Garry's Mod n'est pas installé. Installez-le depuis Steam, puis réessayez.");
+            throw new LauncherException("Garry's Mod n'est pas installé dans " + Path.GetDirectoryName(found[0])
+                + ". Installez-le depuis Steam, ou changez l'emplacement de Steam dans les paramètres.");
+        }
+
+        static bool IsPathError(Exception e)
+        {
+            return e is IOException || e is UnauthorizedAccessException || e is ArgumentException
+                || e is NotSupportedException || e is System.Security.SecurityException;
+        }
+
+        static List<string> Libraries(string steam)
+        {
+            var libraries = new List<string> { steam };
+            foreach (var folder in new[] { "steamapps", "config" })
+            {
+                try
+                {
+                    var vdf = Vdf.Load(Path.Combine(steam, folder, "libraryfolders.vdf"))["libraryfolders"];
+                    foreach (var l in vdf.Children)
+                    {
+                        int n;
+                        if (!int.TryParse(l.Key, out n)) continue;
+                        // Ancien format : le chemin est directement la valeur
+                        var path = l.Value["path"].Value != "" ? l.Value["path"].Value : l.Value.Value;
+                        if (path != "") libraries.Add(path);
+                    }
+                }
+                catch (Exception e) { if (!IsPathError(e)) throw; }
+            }
+            return libraries.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        /// <summary>Vrai si le fichier est bien le steam.exe d'une installation de Steam.</summary>
+        public static bool IsSteamExe(string path)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
+                var dir = Path.GetDirectoryName(path);
+                return string.Equals(Path.GetFileName(path), "steam.exe", StringComparison.OrdinalIgnoreCase)
+                    && (Directory.Exists(Path.Combine(dir, "steamapps")) || File.Exists(Path.Combine(dir, "steamclient.dll")));
+            }
+            catch (Exception e) { if (!IsPathError(e)) throw; return false; }
+        }
+
+        /// <summary>Les steam.exe trouvés, du plus sûr au moins sûr.</summary>
+        public static List<string> FindExes(string manualExe)
+        {
+            if (IsSteamExe(manualExe)) return new List<string> { Path.GetFullPath(manualExe) };
+
+            var found = new List<string>();
+            foreach (var path in Candidates())
+            {
+                if (!IsSteamExe(path)) continue;
+                var full = Path.GetFullPath(path);
+                if (!found.Contains(full, StringComparer.OrdinalIgnoreCase)) found.Add(full);
+            }
+            return found;
+        }
+
+        static IEnumerable<string> Candidates()
+        {
+            // 1. Steam déjà ouvert
+            foreach (var p in Process.GetProcessesByName("steam")) yield return ProcessPath(p);
+
+            // 2. Registre du joueur, puis de la machine (32 et 64 bits)
+            const string key = @"Software\Valve\Steam";
+            yield return ReadRegistry(RegistryHive.CurrentUser, RegistryView.Default, key, "SteamExe");
+            yield return InFolder(ReadRegistry(RegistryHive.CurrentUser, RegistryView.Default, key, "SteamPath"));
+            foreach (var view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
+                yield return InFolder(ReadRegistry(RegistryHive.LocalMachine, view, key, "InstallPath"));
+
+            // 3. Programme associé aux liens steam://
+            var command = Regex.Match(ReadRegistry(RegistryHive.ClassesRoot, RegistryView.Default, @"steam\Shell\Open\Command", "") ?? "",
+                @"^\s*(?:""([^""]+)""|(.+?\.exe))", RegexOptions.IgnoreCase);
+            if (command.Success) yield return command.Groups[1].Success ? command.Groups[1].Value : command.Groups[2].Value;
+
+            // 4. Autres comptes Windows : launcher ouvert en administrateur avec un autre compte
+            foreach (var sid in UserSids())
+                yield return InFolder(ReadRegistry(RegistryHive.Users, RegistryView.Default, sid + "\\" + key, "SteamPath"));
+
+            // 5. Dossiers habituels de chaque disque
+            foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed))
+                foreach (var folder in new[] { @"Program Files (x86)\Steam", @"Program Files\Steam", "Steam", @"Games\Steam", @"Jeux\Steam" })
+                    yield return Path.Combine(drive.Name, folder, "steam.exe");
+        }
+
+        static string InFolder(string folder)
+        {
+            try { return string.IsNullOrEmpty(folder) ? null : Path.Combine(folder, "steam.exe"); }
+            catch (ArgumentException) { return null; }
+        }
+
+        static object ReadValue(RegistryHive hive, RegistryView view, string key, string name)
+        {
+            try
+            {
+                using (var root = RegistryKey.OpenBaseKey(hive, view))
+                using (var k = root.OpenSubKey(key))
+                    return k == null ? null : k.GetValue(name);
+            }
+            catch (Exception e) { if (!IsPathError(e)) throw; return null; }
+        }
+
+        static string ReadRegistry(RegistryHive hive, RegistryView view, string key, string name)
+        {
+            return ReadValue(hive, view, key, name) as string;
+        }
+
+        static string[] UserSids()
+        {
+            try { return Registry.Users.GetSubKeyNames().Where(n => Regex.IsMatch(n, @"^S-1-(5-21|12-1)-[\d-]+$")).ToArray(); }
+            catch (Exception e) { if (!IsPathError(e)) throw; return new string[0]; }
+        }
+
+        [DllImport("kernel32", SetLastError = true)]
+        static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder path, ref int size);
+        [DllImport("kernel32")]
+        static extern bool CloseHandle(IntPtr handle);
+
+        /// <summary>Process.MainModule échoue depuis un launcher 32 bits si Steam est en 64 bits ou administrateur.</summary>
+        static string ProcessPath(Process p)
+        {
+            const uint QueryLimitedInformation = 0x1000;
+            var handle = OpenProcess(QueryLimitedInformation, false, p.Id);
+            if (handle == IntPtr.Zero) return null;
+            try
+            {
+                var path = new StringBuilder(1024);
+                int size = path.Capacity;
+                return QueryFullProcessImageName(handle, 0, path, ref size) ? path.ToString() : null;
+            }
+            finally { CloseHandle(handle); }
         }
 
         /// <summary>Compte connecté à Steam, 0 si Steam est fermé ou déconnecté.</summary>
         public static uint ActiveUser()
         {
-            if (Process.GetProcessesByName("steam").Length == 0) return 0;
-            var v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam\ActiveProcess", "ActiveUser", 0);
-            return v is int ? unchecked((uint)(int)v) : 0;
+            if (!IsSteamRunning()) return 0;
+            const string key = @"Software\Valve\Steam\ActiveProcess";
+            var v = ReadValue(RegistryHive.CurrentUser, RegistryView.Default, key, "ActiveUser");
+            if (v is int && (int)v != 0) return unchecked((uint)(int)v);
+            // Steam ouvert par un autre compte Windows que le launcher
+            foreach (var sid in UserSids())
+            {
+                v = ReadValue(RegistryHive.Users, RegistryView.Default, sid + "\\" + key, "ActiveUser");
+                if (v is int && (int)v != 0) return unchecked((uint)(int)v);
+            }
+            return 0;
         }
 
         public bool IsGmodRunning()
@@ -221,9 +377,9 @@ namespace GmodLauncher
         }
 
         /// <summary>Fait vérifier GMod par Steam, ce qui télécharge la branche choisie.</summary>
-        public static void Validate()
+        public void Validate()
         {
-            Process.Start(new ProcessStartInfo("steam://validate/" + GmodAppId) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(SteamExe, "steam://validate/" + GmodAppId) { UseShellExecute = true });
         }
 
         public void StartSteam()

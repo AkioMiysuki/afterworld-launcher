@@ -66,6 +66,8 @@ namespace GmodLauncher
     public class Settings
     {
         public bool Discord = true, Minimize = true, Medal = true;
+        /// <summary>steam.exe choisi par le joueur, "" = détection automatique.</summary>
+        public string SteamExe = "";
         static string FilePath
         {
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AfterWorldLauncher", "settings.txt"); }
@@ -80,6 +82,8 @@ namespace GmodLauncher
                 s.Discord = !lines.Contains("discord=0");
                 s.Minimize = !lines.Contains("minimize=0");
                 s.Medal = !lines.Contains("medal=0");
+                var steam = lines.FirstOrDefault(l => l.StartsWith("steam="));
+                if (steam != null) s.SteamExe = steam.Substring("steam=".Length).Trim();
             }
             catch (IOException) { } // premier lancement
             catch (UnauthorizedAccessException) { }
@@ -91,7 +95,7 @@ namespace GmodLauncher
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-                File.WriteAllLines(FilePath, new[] { "discord=" + (Discord ? 1 : 0), "minimize=" + (Minimize ? 1 : 0), "medal=" + (Medal ? 1 : 0) });
+                File.WriteAllLines(FilePath, new[] { "discord=" + (Discord ? 1 : 0), "minimize=" + (Minimize ? 1 : 0), "medal=" + (Medal ? 1 : 0), "steam=" + SteamExe });
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

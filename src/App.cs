@@ -12,9 +12,10 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Launcher AfterWorld TokyoGhoul")]
-[assembly: AssemblyVersion("1.0.3.0")]
+[assembly: AssemblyVersion("1.0.4.0")]
 
 namespace GmodLauncher
 {
@@ -23,7 +24,7 @@ namespace GmodLauncher
         public readonly Window Window;
         readonly Config config;
         readonly Settings settings = Settings.Load();
-        readonly Button play, update, action;
+        readonly Button play, update, action, steamChoose, steamAuto;
         readonly CheckBox discord, minimize, medal;
         readonly TextBlock status, detail, percentText;
         readonly ProgressBar progress;
@@ -39,6 +40,8 @@ namespace GmodLauncher
             play = Find<Button>("Play");
             update = Find<Button>("Update");
             action = Find<Button>("StateAction");
+            steamChoose = Find<Button>("SteamChoose");
+            steamAuto = Find<Button>("SteamAuto");
             discord = Find<CheckBox>("Discord");
             minimize = Find<CheckBox>("Minimize");
             medal = Find<CheckBox>("Medal");
@@ -84,6 +87,9 @@ namespace GmodLauncher
                 Find<RadioButton>("NavHome").IsChecked = true; // la progression est sur l'accueil
                 await Guard(SyncCollection);
             };
+            steamChoose.Click += async (s, e) => await Guard(ChooseSteam);
+            steamAuto.Click += async (s, e) => await Guard(() => UseSteam(""));
+            Find<RadioButton>("NavSettings").Checked += async (s, e) => await ShowSteamPath();
             action.Click += async (s, e) => await Guard(onAction);
             Window.Loaded += async (s, e) => await Guard(Startup);
             Window.Closed += (s, e) => SteamSync.Cancel();
@@ -157,13 +163,59 @@ namespace GmodLauncher
 
         static Visibility Visible(bool v) { return v ? Visibility.Visible : Visibility.Collapsed; }
 
+        void EnableControls(bool on)
+        {
+            play.IsEnabled = update.IsEnabled = action.IsEnabled = discord.IsEnabled = steamChoose.IsEnabled = steamAuto.IsEnabled = on;
+        }
+
         async Task Guard(Func<Task> run)
         {
-            play.IsEnabled = update.IsEnabled = action.IsEnabled = discord.IsEnabled = false;
+            EnableControls(false);
             try { await run(); }
+            catch (SteamNotFoundException e) { ShowAction("Steam introuvable", e.Message, "Choisir steam.exe", ChooseSteam); }
             catch (LauncherException e) { ShowAction("Action interrompue", e.Message, "Réessayer", CheckStatus); }
             catch (Exception e) { ShowAction("Erreur inattendue", e.Message, "Réessayer", CheckStatus); }
-            finally { play.IsEnabled = update.IsEnabled = action.IsEnabled = discord.IsEnabled = true; }
+            finally { EnableControls(true); }
+        }
+
+        async Task ShowSteamPath()
+        {
+            var manual = settings.SteamExe;
+            var exes = await Task.Run(() => SteamInstall.FindExes(manual));
+            bool chosen = SteamInstall.IsSteamExe(manual);
+            steamAuto.Visibility = Visible(manual != "");
+            Find<TextBlock>("SteamPath").Text = exes.Count == 0 ? "Introuvable : choisissez steam.exe."
+                : exes[0] + (chosen ? " (choisi par vous)" : " (détecté)");
+        }
+
+        async Task ChooseSteam()
+        {
+            var manual = settings.SteamExe;
+            var exes = await Task.Run(() => SteamInstall.FindExes(manual));
+            var dialog = new OpenFileDialog
+            {
+                Title = "Choisissez steam.exe",
+                Filter = "Steam (steam.exe)|steam.exe",
+                CheckFileExists = true,
+                InitialDirectory = exes.Count > 0 ? Path.GetDirectoryName(exes[0])
+                    : Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            };
+            if (dialog.ShowDialog(Window) != true) return;
+            if (!SteamInstall.IsSteamExe(dialog.FileName))
+            {
+                Find<RadioButton>("NavHome").IsChecked = true; // le message est sur l'accueil
+                throw new SteamNotFoundException("Ce fichier n'est pas le steam.exe du dossier d'installation de Steam. Choisissez-en un autre.");
+            }
+            await UseSteam(dialog.FileName);
+        }
+
+        /// <summary>Enregistre l'emplacement de Steam ("" = automatique) et revérifie tout.</summary>
+        async Task UseSteam(string exe)
+        {
+            settings.SteamExe = exe;
+            settings.Save();
+            Find<RadioButton>("NavHome").IsChecked = true;
+            await CheckStatus();
         }
 
         async Task CheckServer()
@@ -245,7 +297,7 @@ namespace GmodLauncher
             bool onBranch = true;
             var result = await Task.Run(() =>
             {
-                var steam = SteamInstall.Find();
+                var steam = SteamInstall.Find(settings.SteamExe);
                 onBranch = OnBranch(steam);
                 var all = Workshop.GetCollection(config.CollectionId);
                 return Tuple.Create(all.Count, Workshop.GetOutdated(all, steam.Library, SteamInstall.ActiveUser()));
@@ -267,7 +319,7 @@ namespace GmodLauncher
 
         async Task<SteamInstall> Prepare()
         {
-            var steam = SteamInstall.Find();
+            var steam = await Task.Run(() => SteamInstall.Find(settings.SteamExe));
             if (steam.IsGmodRunning()) throw new LauncherException("Garry's Mod est déjà ouvert. Fermez-le, puis réessayez.");
             await EnsureBranch(steam);
             await StartSteam(steam);
@@ -341,7 +393,7 @@ namespace GmodLauncher
                 if (now != last) { last = now; stall.Restart(); }
                 else if (!validated && stall.Elapsed.TotalSeconds > 45)
                 {
-                    SteamInstall.Validate();
+                    steam.Validate();
                     validated = true;
                     stall.Restart();
                     ShowBusy(text, "Steam vérifie les fichiers de Garry's Mod.");
