@@ -22,7 +22,7 @@ namespace GmodLauncher
 
     public class Config
     {
-        public string Name = "", Subtitle = "", Server = "", ShopUrl = "", DiscordUrl = "", UpdateRepo = "";
+        public string Name = "", Subtitle = "", Server = "", ShopUrl = "", DiscordUrl = "", UpdateRepo = "", GmodBranch = "";
         public ulong CollectionId;
 
         public static Config Load()
@@ -53,6 +53,8 @@ namespace GmodLauncher
             if (values.TryGetValue("DiscordURL", out v) && Regex.IsMatch(v, "^https://", RegexOptions.IgnoreCase)) c.DiscordUrl = v;
             if (values.TryGetValue("CollectionID", out v)) ulong.TryParse(v, out c.CollectionId);
             if (values.TryGetValue("UpdateRepo", out v) && Regex.IsMatch(v, @"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")) c.UpdateRepo = v;
+            // Écrit dans le manifeste Steam de GMod : nom de branche simple uniquement
+            if (values.TryGetValue("GmodBranch", out v) && Regex.IsMatch(v, @"^[A-Za-z0-9._-]+$")) c.GmodBranch = v;
             return c;
         }
     }
@@ -157,6 +159,71 @@ namespace GmodLauncher
                 catch (Exception) { }
             }
             return false;
+        }
+
+        public string AppManifest { get { return Path.Combine(Library, "steamapps", "appmanifest_" + GmodAppId + ".acf"); } }
+
+        /// <summary>Branche (bêta) de GMod d'après son manifeste Steam.</summary>
+        public class Branch
+        {
+            /// <summary>Installée, et choisie dans Propriétés > Bêtas ; "" = branche publique.</summary>
+            public string Installed, Chosen;
+            public long StateFlags, Downloaded, ToDownload;
+            /// <summary>Installation complète, sans mise à jour en attente.</summary>
+            public bool Ready { get { return StateFlags == 4; } }
+        }
+
+        public Branch ReadBranch()
+        {
+            var s = Vdf.Load(AppManifest)["AppState"];
+            var b = new Branch { Installed = s["MountedConfig"]["BetaKey"].Value, Chosen = s["UserConfig"]["BetaKey"].Value };
+            long.TryParse(s["StateFlags"].Value, out b.StateFlags);
+            long.TryParse(s["BytesDownloaded"].Value, out b.Downloaded);
+            long.TryParse(s["BytesToDownload"].Value, out b.ToDownload);
+            return b;
+        }
+
+        /// <summary>
+        /// Choisit la branche comme dans Propriétés > Bêtas. Steam doit être fermé :
+        /// il réécrit le manifeste en quittant. À son démarrage suivant, il télécharge la branche.
+        /// </summary>
+        public void ChooseBranch(string branch)
+        {
+            var path = AppManifest;
+            var text = File.ReadAllText(path, Encoding.UTF8);
+            var user = Regex.Match(text, @"(""UserConfig""\s*\{)([^{}]*)\}", RegexOptions.IgnoreCase);
+            string updated;
+            if (user.Success)
+            {
+                var body = user.Groups[2];
+                var key = new Regex(@"(""BetaKey""\s*"")[^""]*("")", RegexOptions.IgnoreCase);
+                var newBody = key.IsMatch(body.Value)
+                    ? key.Replace(body.Value, "${1}" + branch + "${2}", 1)
+                    : "\n\t\t\"BetaKey\"\t\t\"" + branch + "\"" + body.Value;
+                updated = text.Substring(0, body.Index) + newBody + text.Substring(body.Index + body.Length);
+            }
+            else
+            {
+                int end = text.LastIndexOf('}');
+                if (end < 0) throw new LauncherException("Le manifeste Steam de Garry's Mod est illisible.");
+                updated = text.Substring(0, end) + "\t\"UserConfig\"\n\t{\n\t\t\"BetaKey\"\t\t\"" + branch + "\"\n\t}\n" + text.Substring(end);
+            }
+            File.Copy(path, path + ".bak", true);
+            File.WriteAllText(path, updated, new UTF8Encoding(false));
+        }
+
+        public static bool IsSteamRunning() { return Process.GetProcessesByName("steam").Length > 0; }
+
+        /// <summary>Fermeture normale de Steam (comme Steam > Quitter).</summary>
+        public void ShutdownSteam()
+        {
+            Process.Start(new ProcessStartInfo(SteamExe, "-shutdown") { UseShellExecute = true });
+        }
+
+        /// <summary>Fait vérifier GMod par Steam, ce qui télécharge la branche choisie.</summary>
+        public static void Validate()
+        {
+            Process.Start(new ProcessStartInfo("steam://validate/" + GmodAppId) { UseShellExecute = true });
         }
 
         public void StartSteam()

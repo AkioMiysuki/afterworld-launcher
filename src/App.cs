@@ -14,7 +14,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Launcher AfterWorld TokyoGhoul")]
-[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.3.0")]
 
 namespace GmodLauncher
 {
@@ -242,13 +242,19 @@ namespace GmodLauncher
         {
             RequireCollection();
             ShowBusy("Vérification de la collection…", "");
+            bool onBranch = true;
             var result = await Task.Run(() =>
             {
                 var steam = SteamInstall.Find();
+                onBranch = OnBranch(steam);
                 var all = Workshop.GetCollection(config.CollectionId);
                 return Tuple.Create(all.Count, Workshop.GetOutdated(all, steam.Library, SteamInstall.ActiveUser()));
             });
-            if (result.Item2.Count == 0) ShowOk("Collection à jour", Count(result.Item1) + ", aucune mise à jour nécessaire.");
+            if (!onBranch)
+                ShowAction("Version de Garry's Mod à changer",
+                    "Le serveur demande la version " + config.GmodBranch + " (64 bits, Chromium), qui évite les plantages. Steam va redémarrer pour l'installer.",
+                    "Installer", SyncCollection);
+            else if (result.Item2.Count == 0) ShowOk("Collection à jour", Count(result.Item1) + ", aucune mise à jour nécessaire.");
             else
             {
                 // La taille des addons non répertoriés est inconnue
@@ -263,19 +269,89 @@ namespace GmodLauncher
         {
             var steam = SteamInstall.Find();
             if (steam.IsGmodRunning()) throw new LauncherException("Garry's Mod est déjà ouvert. Fermez-le, puis réessayez.");
-            if (SteamInstall.ActiveUser() == 0)
-            {
-                ShowBusy("Démarrage de Steam…", "Connectez-vous à Steam si besoin.");
-                steam.StartSteam();
-                var wait = Stopwatch.StartNew();
-                while (SteamInstall.ActiveUser() == 0)
-                {
-                    if (wait.Elapsed.TotalMinutes > 2) throw new LauncherException("Steam n'est pas connecté. Connectez-vous, puis réessayez.");
-                    await Task.Delay(1000);
-                }
-                await Task.Delay(5000); // Steam finit de se charger
-            }
+            await EnsureBranch(steam);
+            await StartSteam(steam);
             return steam;
+        }
+
+        async Task StartSteam(SteamInstall steam)
+        {
+            if (SteamInstall.ActiveUser() != 0) return;
+            ShowBusy("Démarrage de Steam…", "Connectez-vous à Steam si besoin.");
+            steam.StartSteam();
+            var wait = Stopwatch.StartNew();
+            while (SteamInstall.ActiveUser() == 0)
+            {
+                if (wait.Elapsed.TotalMinutes > 2) throw new LauncherException("Steam n'est pas connecté. Connectez-vous, puis réessayez.");
+                await Task.Delay(1000);
+            }
+            await Task.Delay(5000); // Steam finit de se charger
+        }
+
+        bool OnBranch(SteamInstall steam)
+        {
+            return config.GmodBranch == "" || string.Equals(steam.ReadBranch().Installed, config.GmodBranch, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Passe GMod sur la branche de launcher.ini (GmodBranch, x86-64 : 64 bits et
+        /// Chromium, bien moins de plantages). Comme Propriétés > Bêtas dans Steam.
+        /// </summary>
+        async Task EnsureBranch(SteamInstall steam)
+        {
+            var branch = config.GmodBranch;
+            if (OnBranch(steam)) return;
+            var text = "Passage de Garry's Mod en version " + branch + "…";
+            Func<string, bool> same = b => string.Equals(b, branch, StringComparison.OrdinalIgnoreCase);
+
+            if (!same(steam.ReadBranch().Chosen))
+            {
+                if (SteamInstall.IsSteamRunning())
+                {
+                    ShowBusy(text, "Fermeture de Steam : il doit être fermé pour changer de version.");
+                    steam.ShutdownSteam();
+                    var wait = Stopwatch.StartNew();
+                    while (SteamInstall.IsSteamRunning())
+                    {
+                        if (wait.Elapsed.TotalSeconds > 90)
+                            throw new LauncherException("Steam ne se ferme pas. Quittez Steam (clic droit sur son icône, puis Quitter), puis réessayez.");
+                        await Task.Delay(1000);
+                    }
+                    await Task.Delay(2000); // Steam finit d'écrire ses fichiers
+                }
+                await Task.Run(() => steam.ChooseBranch(branch));
+            }
+
+            await StartSteam(steam);
+            ShowBusy(text, "Steam prépare la mise à jour de Garry's Mod.");
+            // Steam télécharge la branche tout seul ; sinon, une vérification des fichiers l'y oblige
+            var stall = Stopwatch.StartNew();
+            bool validated = false;
+            string last = null;
+            while (true)
+            {
+                var b = steam.ReadBranch();
+                if (same(b.Installed) && b.Ready) break;
+                if (!same(b.Chosen))
+                    throw new LauncherException("Steam n'a pas gardé la version " + branch + ". Dans Steam : Garry's Mod, Propriétés, Bêtas, choisissez « " + branch + " », puis réessayez.");
+                if (b.ToDownload > 0)
+                    ShowBusy(text, "Téléchargement par Steam : " + Size(b.Downloaded) + " sur " + Size(b.ToDownload), 100.0 * b.Downloaded / b.ToDownload);
+
+                var now = b.Installed + "|" + b.StateFlags + "|" + b.Downloaded;
+                if (now != last) { last = now; stall.Restart(); }
+                else if (!validated && stall.Elapsed.TotalSeconds > 45)
+                {
+                    SteamInstall.Validate();
+                    validated = true;
+                    stall.Restart();
+                    ShowBusy(text, "Steam vérifie les fichiers de Garry's Mod.");
+                }
+                else if (validated && stall.Elapsed.TotalMinutes > 10)
+                    throw new LauncherException("Steam ne télécharge pas la version " + branch + ". Ouvrez la page Téléchargements de Steam, puis réessayez.");
+                await Task.Delay(1000);
+            }
+            ShowBusy("Garry's Mod est en version " + branch, "");
+            await Task.Delay(3000); // Steam libère les fichiers du jeu
         }
 
         async Task<SteamInstall> SyncCollection()
