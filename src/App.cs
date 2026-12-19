@@ -15,7 +15,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Launcher AfterWorld TokyoGhoul")]
-[assembly: AssemblyVersion("1.0.5.0")]
+[assembly: AssemblyVersion("1.0.6.0")]
 
 namespace GmodLauncher
 {
@@ -25,7 +25,7 @@ namespace GmodLauncher
         readonly Config config;
         readonly Settings settings = Settings.Load();
         readonly Button play, update, action, steamChoose, steamAuto;
-        readonly CheckBox minimize, medal;
+        readonly CheckBox minimize;
         readonly TextBlock status, detail, percentText;
         readonly ProgressBar progress;
         Func<Task> onAction;
@@ -43,7 +43,6 @@ namespace GmodLauncher
             steamChoose = Find<Button>("SteamChoose");
             steamAuto = Find<Button>("SteamAuto");
             minimize = Find<CheckBox>("Minimize");
-            medal = Find<CheckBox>("Medal");
             status = Find<TextBlock>("Status");
             detail = Find<TextBlock>("Detail");
             percentText = Find<TextBlock>("StatePercent");
@@ -75,8 +74,6 @@ namespace GmodLauncher
 
             minimize.IsChecked = settings.Minimize;
             minimize.Click += (s, e) => { settings.Minimize = minimize.IsChecked == true; settings.Save(); };
-            medal.IsChecked = settings.Medal;
-            medal.Click += (s, e) => { settings.Medal = medal.IsChecked == true; settings.Save(); };
 
             play.Click += async (s, e) => await Guard(Play);
             update.Click += async (s, e) =>
@@ -442,65 +439,17 @@ namespace GmodLauncher
             try { await Task.Run(() => DiscordModules.Install(steam.LuaBin)); }
             catch (Exception e) { warning = " Module Discord non installé : " + e.Message; }
 
-            if (medal.IsChecked == true && MedalProcess() != null)
-            {
-                ShowBusy("Medal est ouvert", "Lisez l'aide affichée pour afficher le serveur sur Discord.");
-                await AskMedal();
-            }
+            // Avant le lancement : Medal relit ce réglage quand il détecte le jeu
+            try { await Task.Run(() => Medal.DisableDiscordPresence(Medal.DataFolder)); }
+            catch (Exception e) { warning += " Activité Medal non désactivée : " + e.Message; }
 
             steam.Launch(config.Server);
             ShowOk("Lancement de Garry's Mod…", "Connexion au serveur." + warning);
             await Task.Delay(8000); // évite un double lancement
             if (warning == "" && settings.Minimize) Window.WindowState = WindowState.Minimized;
         }
-
-        static Process MedalProcess()
-        {
-            return Process.GetProcessesByName("Medal").FirstOrDefault();
-        }
-
-        static string MedalPath()
-        {
-            try
-            {
-                var p = MedalProcess();
-                return p == null ? null : p.MainModule.FileName;
-            }
-            catch (Exception) { return null; } // processus d'un autre niveau de droits
-        }
-
-        Task AskMedal()
-        {
-            var done = new TaskCompletionSource<bool>();
-            var dialog = Find<FrameworkElement>("MedalDialog");
-            var open = Find<Button>("MedalOpen");
-            var ok = Find<Button>("MedalDone");
-            var later = Find<Button>("MedalLater");
-            var path = MedalPath();
-            open.Visibility = path == null ? Visibility.Collapsed : Visibility.Visible;
-
-            RoutedEventHandler onOpen = (s, e) => { try { Process.Start(path); } catch (Exception) { } };
-            RoutedEventHandler onOk = null, onLater = null;
-            Action close = () =>
-            {
-                open.Click -= onOpen; ok.Click -= onOk; later.Click -= onLater;
-                dialog.Visibility = Visibility.Collapsed;
-                done.TrySetResult(true);
-            };
-            // « C'est fait » : le réglage suit le compte, l'aide ne revient plus
-            onOk = (s, e) => { medal.IsChecked = false; settings.Medal = false; settings.Save(); close(); };
-            onLater = (s, e) => close();
-            open.Click += onOpen; ok.Click += onOk; later.Click += onLater;
-
-            Find<RadioButton>("NavHome").IsChecked = true;
-            dialog.Visibility = Visibility.Visible;
-            return done.Task;
-        }
     }
 
-    // Medal remplace la présence Discord du jeu par la sienne. Son réglage est
-    // enregistré sur le compte Medal : le launcher se contente d'expliquer au
-    // joueur comment le désactiver, sans rien modifier dans Medal.
     public static class Program
     {
         [STAThread]

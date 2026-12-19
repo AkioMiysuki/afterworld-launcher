@@ -208,7 +208,7 @@
             </DockPanel>
           </Border>
           <TextBlock Style="{StaticResource Small}" FontSize="16" Margin="4,14,4,0" TextAlignment="Center"
-                     Text="Jouer vous abonne aux addons sur Steam et installe le module Discord."/>
+                     Text="Jouer vous abonne aux addons sur Steam et installe le module Discord. Il coupe aussi l'activité Discord de Medal."/>
         </StackPanel>
       </Grid>
 
@@ -221,13 +221,6 @@
             <StackPanel>
               <TextBlock Text="Réduire le launcher quand le jeu démarre" FontWeight="SemiBold"/>
               <TextBlock Style="{StaticResource Small}" Text="Sinon, la fenêtre reste ouverte derrière le jeu."/>
-            </StackPanel>
-          </CheckBox>
-          <Border Height="1" Background="#26FFFFFF" Margin="0,24"/>
-          <CheckBox x:Name="Medal" IsChecked="True">
-            <StackPanel>
-              <TextBlock Text="M'aider à afficher le serveur à la place de Medal" FontWeight="SemiBold"/>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="Si Medal est ouvert, Jouer explique le réglage Medal à désactiver. Rien n'est modifié dans Medal."/>
             </StackPanel>
           </CheckBox>
           <Border Height="1" Background="#26FFFFFF" Margin="0,24"/>
@@ -264,31 +257,6 @@
           <Button x:Name="OpenCollection" Content="Voir la collection sur Steam" Height="58" Padding="28,0" FontSize="20" HorizontalAlignment="Left"/>
         </StackPanel>
       </Border>
-
-      <!-- Aide Medal -->
-      <Grid x:Name="MedalDialog" Background="#CC050304" Visibility="Collapsed">
-        <Border Style="{StaticResource Card}" Background="#120E10" Width="940" Padding="48,40,48,40"
-                HorizontalAlignment="Center" VerticalAlignment="Center">
-          <StackPanel>
-            <TextBlock Text="Medal cache le serveur sur Discord" FontSize="36" FontWeight="Bold" Margin="0,0,0,14"/>
-            <TextBlock TextWrapping="Wrap" LineHeight="30" Foreground="{StaticResource Muted}" Margin="0,0,0,24"
-                       Text="Medal affiche sa propre activité « Clipping Garry's Mod » à la place de celle du serveur. Pour afficher le serveur, désactivez ce réglage dans Medal :"/>
-            <TextBlock TextWrapping="Wrap" LineHeight="36">
-              <Run Text="1." FontWeight="Bold"/> Dans Medal, ouvrez les <Run Text="Paramètres" FontWeight="SemiBold"/> (roue dentée).<LineBreak/>
-              <Run Text="2." FontWeight="Bold"/> Allez dans <Run Text="Privacy &amp; Security › Privacy &amp; Visibility" FontWeight="SemiBold"/>.<LineBreak/>
-              <Run Text="3." FontWeight="Bold"/> Désactivez <Run Text="« Promote my Medal profile using Rich Presence »" FontWeight="SemiBold"/>.
-            </TextBlock>
-            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,22,0,30"
-                       Text="Vos clips continuent de fonctionner. Le réglage suit votre compte Medal : une seule fois suffit."/>
-            <StackPanel Orientation="Horizontal">
-              <Button x:Name="MedalOpen" Content="Ouvrir Medal" Height="58" Padding="28,0" FontSize="20" Margin="0,0,16,0"/>
-              <Button x:Name="MedalDone" Content="C'est fait, jouer" Height="58" Padding="28,0" FontSize="20" FontWeight="SemiBold"
-                      Background="{StaticResource Red}" Margin="0,0,16,0"/>
-              <Button x:Name="MedalLater" Content="Plus tard" Height="58" Padding="28,0" FontSize="20"/>
-            </StackPanel>
-          </StackPanel>
-        </Border>
-      </Grid>
 
       <!-- Fenêtre -->
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,6,0">
